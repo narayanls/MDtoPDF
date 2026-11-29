@@ -9,7 +9,7 @@ A janela mostra uma **prévia do próprio PDF**, página por página, e ela se a
 Interface em português (pt-BR) e em inglês para sistemas em outros idiomas.
 
 
-<img width="951" height="1028" alt="satty-20261124-161619" src="https://github.com/user-attachments/assets/5243c41f-7950-4b80-8129-84d5673855b5" />
+<img width="951" height="1031" alt="satty-20261128-225301" src="https://github.com/user-attachments/assets/7338c60c-cf0d-4d92-b1f5-1ec5bebbdacc" />
 
 
 
