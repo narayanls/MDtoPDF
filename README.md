@@ -20,7 +20,7 @@ Interface em português (pt-BR) e em inglês para sistemas em outros idiomas.
 - Dois estilos: **Limpo** (sem serifa, parecido com o GitHub) e **Clássico** (com serifa, justificado e hifenizado).
 - Sumário com números de página, numeração no rodapé e marcadores (bookmarks) do PDF a partir dos títulos.
 - Realce de sintaxe nos blocos de código.
-- Folha de estilo CSS própria, aplicada por cima do estilo escolhido.
+- Customização de cores com css, via interface gráfica.
 - Título, autor e palavras-chave do PDF tirados do front matter.
 - Colar texto Markdown da área de transferência (<kbd>Ctrl</kbd>+<kbd>V</kbd>), além de abrir arquivos.
 - Exportação pela linha de comando, sem abrir a janela.
