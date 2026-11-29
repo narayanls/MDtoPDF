@@ -15,7 +15,7 @@ The interface is in English, and in Portuguese (pt-BR) on Portuguese systems.
 - Two styles: **Clean** (sans-serif, GitHub-like) and **Classic** (serif, justified and hyphenated).
 - Table of contents with page numbers, page numbers in the footer, and PDF bookmarks from the headings.
 - Syntax highlighting in code blocks.
-- Your own CSS stylesheet, applied on top of the chosen style.
+- Color customization with css using user inetrface (no code).
 - PDF title, author and keywords taken from the front matter.
 - Paste Markdown text from the clipboard (<kbd>Ctrl</kbd>+<kbd>V</kbd>), besides opening files.
 - Command-line export, without opening the window.
