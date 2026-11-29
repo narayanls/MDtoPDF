@@ -5,6 +5,8 @@ Dois estilos:
   classic  com serifa, texto justificado e hifenizado, títulos centralizados
 
 Tamanho do papel, margens, tamanho da letra e numeração vêm de ExportOptions.
+As cores, o espaçamento e o arredondamento dos cantos também — via
+appearance_css(), aplicado depois das bases para poder sobrescrevê-las.
 """
 
 PAGE_SIZES = ("A4", "A5", "Letter", "Legal")
@@ -26,6 +28,35 @@ MONO = ('"JetBrains Mono", "Fira Code", "Source Code Pro", "Noto Sans Mono", '
 
 # Tema do Pygments usado em cada estilo para colorir o código.
 PYGMENTS_STYLE = {"clean": "default", "classic": "friendly"}
+
+# Cores default de cada aparência — usadas quando o valor está vazio.
+APPEARANCE_DEFAULTS = {
+    "accent_color": "#0969da",
+    "text_color": "#1f2328",
+    "heading_color": "#111418",
+    "background_color": "#ffffff",
+    "code_inline_bg": "#eff1f3",
+    "code_block_bg": "#f6f8fa",
+    "table_header_bg": "#f6f8fa",
+    "table_zebra_bg": "#fafbfc",
+    "border_color": "#d0d7de",
+    "line_height": 1.55,
+    "paragraph_spacing": 0.9,
+    "corner_radius": 6.0,
+}
+
+
+def _hex(value, fallback):
+    """Normaliza uma cor para CSS; aceita nome (``red``) ou hex."""
+    text = (value or "").strip() if isinstance(value, str) else ""
+    return text or fallback
+
+
+def _num(value, fallback):
+    try:
+        return float(value)
+    except (TypeError, ValueError):
+        return fallback
 
 
 def _page_rules(opts) -> str:
@@ -234,8 +265,83 @@ nav.toc + h1 { break-before: auto; }
 """
 
 
+
+def appearance_css(opts) -> str:
+    """Regras de aparência (cores, espaçamento, cantos) aplicadas sobre o tema.
+
+    Cada item só entra quando tem valor; string vazia ou 0 significa "usa o padrão".
+    Como essas regras vêm depois de BASE/CLASSIC no mesmo <style>, elas vencem a
+    cascata sem precisar de !important.
+    """
+    parts = []
+
+    def cor(chave):
+        valor = getattr(opts, chave, "")
+        return valor.strip() if isinstance(valor, str) else ""
+
+    accent = cor("accent_color")
+    texto = cor("text_color")
+    titulo = cor("heading_color")
+    fundo = cor("background_color")
+    code_inline = cor("code_inline_bg")
+    code_block = cor("code_block_bg")
+    th_bg = cor("table_header_bg")
+    zebra = cor("table_zebra_bg")
+    borda = cor("border_color")
+
+    linha = opts.line_height if isinstance(opts.line_height, (int, float)) else 0
+    par = opts.paragraph_spacing if isinstance(opts.paragraph_spacing, (int, float)) else 0
+    canto = opts.corner_radius if isinstance(opts.corner_radius, (int, float)) else 0
+
+    if fundo:
+        parts.append(f"body {{ background: {fundo}; }}")
+    if texto:
+        parts.append(f"body {{ color: {texto}; }}")
+    if accent:
+        parts.append(
+            f"a, .markdown-alert-title, .toc-title {{ color: {accent}; }}"
+        )
+        parts.append(
+            f"a:hover, a:focus {{ color: {accent}; "
+            f"text-decoration-color: {accent}; }}"
+        )
+    if titulo:
+        parts.append(
+            "h1, h2, h3, h4, h5, h6, .md-heading {"
+            f" color: {titulo}; }}"
+        )
+    if borda:
+        parts.append(
+            "hr, h1, h2, blockquote, td, th, pre, code, "
+            ".markdown-alert, .task-box, img {"
+            f" border-color: {borda}; }}"
+        )
+        parts.append(f"blockquote {{ border-left-color: {borda}; }}")
+    if code_inline:
+        parts.append(f"code {{ background: {code_inline}; }}")
+    if code_block:
+        parts.append(f"pre, .highlight {{ background: {code_block}; }}")
+    if th_bg:
+        parts.append(f"th {{ background: {th_bg}; }}")
+    if zebra:
+        parts.append(f"tr:nth-child(even) td {{ background: {zebra}; }}")
+    if linha:
+        parts.append(f"body {{ line-height: {linha:g}; }}")
+    if par:
+        parts.append(f"p {{ margin: {par:g}em 0; }}")
+    if canto:
+        rx = f"{canto:g}px"
+        parts.append(f"code, pre, .highlight {{ border-radius: {rx}; }}")
+        parts.append(
+            f"table, th, td, .markdown-alert, .task-box, img, .toc {{"
+            f" border-radius: {rx}; }}"
+        )
+
+    return "\n".join(parts)
+
+
 def stylesheet(opts) -> str:
-    """CSS completo para as opções dadas (sem o CSS do Pygments)."""
+    """CSS completo para as opções dadas (sem o CSS do Pygments nem a camada de aparência)."""
     classic = opts.style == "classic"
     values = {
         "body_font": SERIF if classic else SANS,

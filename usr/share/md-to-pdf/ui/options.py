@@ -1,165 +1,218 @@
-"""Painel lateral com as opções do PDF. Cada mudança é salva e atualiza a prévia."""
+"""Painel lateral de opções do PDF.
 
-from pathlib import Path
+As preferências são gravadas diretamente nas chaves lidas por
+converter.ExportOptions — a prévia e a exportação sempre usam exatamente o
+que está aqui.
+"""
 
 import gi
 
 gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
-from gi.repository import Adw, Gio, GLib, Gtk  # noqa: E402
+from gi.repository import Adw, Gdk, Gtk  # noqa: E402
 
 from core.i18n import _  # noqa: E402
 
 
-class OptionsPanel(Gtk.Box):
-    def __init__(self, window, on_changed):
-        super().__init__(orientation=Gtk.Orientation.VERTICAL)
-        self.win = window
-        self.settings = window.settings
+class OptionsPanel(Gtk.ScrolledWindow):
+    def __init__(self, parent, on_changed):
+        super().__init__(hscrollbar_policy=Gtk.PolicyType.NEVER, vexpand=True)
+        self.parent = parent
         self.on_changed = on_changed
-        self._loading = False
-        self.rows = {}
+        self.settings = parent.settings
+        self._syncing = False  # ignora o sinal ao ajustar valores programaticamente
 
-        page = Adw.PreferencesPage(vexpand=True)
-        self.append(page)
+        self.color_buttons = {}
+        self.entries = {}
+        self.spinners = {}
+        self.toggles = {}
+        self.combos = {}  # chave → (linha, [ids])
 
-        # --- Página
-        group = Adw.PreferencesGroup(title=_("Page"))
-        self._combo(group, "page_size", _("Paper size"), [
-            ("A4", _("A4 (210 × 297 mm)")),
-            ("A5", _("A5 (148 × 210 mm)")),
-            ("Letter", _("Letter (8.5 × 11 in)")),
-            ("Legal", _("Legal (8.5 × 14 in)")),
-        ])
-        self._switch(group, "landscape", _("Landscape"))
-        self._combo(group, "margins", _("Margins"), [
-            ("narrow", _("Narrow (12 mm)")),
-            ("normal", _("Normal (20 mm)")),
-            ("wide", _("Wide (30 mm)")),
-        ])
-        page.add(group)
+        content = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=18,
+                          margin_top=12, margin_bottom=12, margin_start=12, margin_end=12)
+        self.set_child(content)
 
-        # --- Texto
-        group = Adw.PreferencesGroup(title=_("Text"))
-        self._combo(group, "style", _("Style"), [
-            ("clean", _("Clean (sans-serif)")),
-            ("classic", _("Classic (serif, justified)")),
-        ])
-        size = Adw.SpinRow.new_with_range(8, 18, 0.5)
-        size.set_title(_("Font size (pt)"))
-        size.set_digits(1)
-        size.connect("notify::value", lambda row, _p: self._set("font_size", row.get_value()))
-        group.add(size)
-        self.rows["font_size"] = size
-        page.add(group)
+        # ------------------------------------------------------------- papel/layout
+        group = self._group(content, _("Page"))
+        self._combo(group, "page_size", _("Paper size"),
+                    [(n, n) for n in ("A4", "A5", "Letter", "Legal")])
+        self._combo(group, "landscape", _("Orientation"),
+                    [("portrait", _("Portrait")), ("landscape", _("Landscape"))],
+                    to_id=lambda v: "landscape" if v else "portrait",
+                    from_id=lambda i: i == "landscape")
+        self._combo(group, "margins", _("Margins"),
+                    [("narrow", _("Narrow")), ("normal", _("Normal")), ("wide", _("Wide"))])
 
-        # --- Conteúdo
-        group = Adw.PreferencesGroup(title=_("Content"))
-        self._switch(group, "toc", _("Table of contents"),
-                     _("Built from the headings, with page numbers"))
-        self._switch(group, "page_numbers", _("Page numbers"), _("At the bottom of each page"))
-        self._switch(group, "highlight_code", _("Syntax highlighting"),
-                     _("Colors code blocks that name a language (```python)"))
-        self._switch(group, "h1_page_break", _("Level 1 headings on a new page"))
-        page.add(group)
+        # ------------------------------------------------------------ estilo/texto
+        group = self._group(content, _("Style"))
+        self._combo(group, "style", _("Theme"),
+                    [("clean", _("Clean (sans-serif)")), ("classic", _("Classic (serif)"))])
+        self._spin(group, "font_size", _("Font size"), 6.0, 24.0, 0.5, 1)
+        self._spin(group, "line_height", _("Line spacing"), 1.0, 2.5, 0.05, 2)
+        self._spin(group, "paragraph_spacing", _("Paragraph spacing"), 0.0, 2.0, 0.05, 2)
+        self._spin(group, "corner_radius", _("Corner radius"), 0.0, 20.0, 1.0, 0)
 
-        # --- CSS próprio
-        group = Adw.PreferencesGroup(
-            title=_("Custom stylesheet"),
-            description=_("A CSS file applied on top of the chosen style."))
-        self.css_row = Adw.ActionRow(title=_("CSS file"))
-        self.css_clear = Gtk.Button(icon_name="edit-clear-symbolic", valign=Gtk.Align.CENTER,
-                                    tooltip_text=_("Remove the stylesheet"))
-        self.css_clear.add_css_class("flat")
-        self.css_clear.connect("clicked", lambda *_a: self._set("extra_css", ""))
-        choose = Gtk.Button(icon_name="document-open-symbolic", valign=Gtk.Align.CENTER,
-                            tooltip_text=_("Choose a CSS file"))
-        choose.add_css_class("flat")
-        choose.connect("clicked", self._choose_css)
-        self.css_row.add_suffix(self.css_clear)
-        self.css_row.add_suffix(choose)
-        group.add(self.css_row)
-        page.add(group)
+        # ------------------------------------------------------------- conteúdo/pdf
+        group = self._group(content, _("Content"))
+        self._switch(group, "toc", _("Table of contents"))
+        self._switch(group, "page_numbers", _("Page numbers"))
+        self._switch(group, "highlight_code", _("Highlight code"))
+        self._switch(group, "h1_page_break", _("New page before H1"))
 
-        group = Adw.PreferencesGroup()
-        reset = Gtk.Button(label=_("Restore defaults"), halign=Gtk.Align.CENTER)
+        # --------------------------------------------------------------- aparência
+        group = self._group(content, _("Appearance"))
+        for key, label in (
+            ("accent_color", _("Accent color")),           # links, caixas de tarefa, alertas
+            ("text_color", _("Text color")),
+            ("heading_color", _("Heading color")),
+            ("background_color", _("Background color")),
+            ("code_inline_bg", _("Inline code background")),
+            ("code_block_bg", _("Code block background")),
+            ("table_header_bg", _("Table header background")),
+            ("table_zebra_bg", _("Alternating row background")),
+            ("border_color", _("Border color")),
+        ):
+            self._color(group, key, label)
+
+        reset = Gtk.Button(label=_("Reset to defaults"), halign=Gtk.Align.CENTER)
         reset.add_css_class("pill")
-        reset.connect("clicked", self._reset)
-        group.add(reset)
-        page.add(group)
+        reset.add_css_class("destructive-action")
+        reset.connect("clicked", self._on_reset)
+        content.append(reset)
 
-        self.refresh()
+    # ------------------------------------------------------------------ helpers
+    def _group(self, box, title):
+        group = Adw.PreferencesGroup(title=title)
+        box.append(group)
+        return group
 
-    # ------------------------------------------------------------ construção
-    def _combo(self, group, key, title, choices):
-        codes = [code for code, _label in choices]
-        row = Adw.ComboRow(title=title, model=Gtk.StringList.new([label for _c, label in choices]))
-        row.codes = codes
+    def _combo(self, group, key, title, items, to_id=None, from_id=None):
+        to_id = to_id or (lambda v: v)
+        from_id = from_id or (lambda i: i)
+        ids = [i for i, _label in items]
+        row = Adw.ComboRow(title=title, model=Gtk.StringList.new([lbl for _i, lbl in items]))
+        current = to_id(self.settings.get(key))
+        row.set_selected(ids.index(current) if current in ids else 0)
         row.connect("notify::selected",
-                    lambda r, _p: self._set(key, r.codes[r.get_selected()]))
+                    lambda r, _p: self._emit(key, from_id(ids[r.get_selected()])))
+        self.combos[key] = (row, ids, to_id)
         group.add(row)
-        self.rows[key] = row
 
-    def _switch(self, group, key, title, subtitle=None):
+    def _spin(self, group, key, title, low, high, step, digits):
+        row = Adw.SpinRow.new_with_range(low, high, step)
+        row.set_title(title)
+        row.set_digits(digits)
+        row.set_value(self.settings.get(key))
+        row.connect("notify::value", lambda r, _p: self._emit(key, r.get_value()))
+        self.spinners[key] = row
+        group.add(row)
+
+    def _switch(self, group, key, title):
         row = Adw.SwitchRow(title=title)
-        if subtitle:
-            row.set_subtitle(subtitle)
-        row.connect("notify::active", lambda r, _p: self._set(key, r.get_active()))
+        row.set_active(bool(self.settings.get(key)))
+        row.connect("notify::active", lambda r, _p: self._emit(key, r.get_active()))
+        self.toggles[key] = row
         group.add(row)
-        self.rows[key] = row
 
-    # ----------------------------------------------------------------- estado
-    def refresh(self):
-        """Mostra os valores das preferências (sem disparar atualizações)."""
-        self._loading = True
-        try:
-            for key, row in self.rows.items():
-                value = self.settings.get(key)
-                if isinstance(row, Adw.ComboRow):
-                    row.set_selected(row.codes.index(value) if value in row.codes else 0)
-                elif isinstance(row, Adw.SwitchRow):
-                    row.set_active(bool(value))
-                else:
-                    row.set_value(float(value))
-            css = self.settings.get("extra_css")
-            self.css_row.set_subtitle(GLib.markup_escape_text(Path(css).name) if css
-                                      else _("None"))
-            self.css_clear.set_visible(bool(css))
-        finally:
-            self._loading = False
+    def _color(self, group, key, title):
+        row = Adw.ActionRow(title=title)
+        entry = Gtk.Entry(text=self.settings.get(key) or "", placeholder_text="#RRGGBB",
+                          max_length=7, width_chars=8, max_width_chars=8,
+                          valign=Gtk.Align.CENTER)
+        entry.add_css_class("monospace")
+        entry.connect("changed", self._on_color_entry, key)
+        self.entries[key] = entry
+        row.add_suffix(entry)
+        # GTK4: ColorChooserButton não existe mais; usa-se ColorDialogButton (GTK >= 4.10)
+        dialog = Gtk.ColorDialog(title=_("Pick a color"), with_alpha=False, modal=True)
+        button = Gtk.ColorDialogButton(dialog=dialog, valign=Gtk.Align.CENTER)
+        button.connect("notify::rgba", self._on_color_button, key)
+        row.add_suffix(button)
+        self.color_buttons[key] = button
+        self._update_swatch(key)
+        group.add(row)
 
-    def _set(self, key, value):
-        if self._loading or self.settings.get(key) == value:
+    def _emit(self, key, value):
+        if self._syncing:
             return
         self.settings.set(key, value)
-        if key == "extra_css":
-            self.refresh()
-        self.on_changed()
+        if self.on_changed:
+            self.on_changed()
 
-    def _reset(self, *_args):
+    def _set_entry_text(self, key, text):
+        entry = self.entries.get(key)
+        if entry is None:
+            return
+        previous, self._syncing = self._syncing, True
+        if entry.get_text() != text:
+            entry.set_text(text)
+        self._syncing = previous
+
+    def _update_swatch(self, key):
+        """Reflete no botão a cor atual (sem abrir o diálogo)."""
+        button = self.color_buttons.get(key)
+        if button is None:
+            return
+        rgba = self._parse_color(self.entries[key].get_text())
+        if rgba is None:
+            return
+        previous, self._syncing = self._syncing, True  # set_rgba emite notify::rgba
+        try:
+            button.set_rgba(rgba)
+        except Exception:  # noqa: BLE001
+            pass
+        finally:
+            self._syncing = previous
+
+    @staticmethod
+    def _parse_color(text):
+        """Texto → Gdk.RGBA; aceita #rgb/#rrggbb/nome CSS/red, etc."""
+        text = (text or "").strip()
+        if not text:
+            return None
+        try:
+            rgba = Gdk.RGBA()
+            if rgba.parse(text):
+                return rgba
+        except Exception:  # noqa: BLE001
+            pass
+        return None
+
+    # ----------------------------------------------------------- handlers cores
+    def _on_color_entry(self, entry, key):
+        text = entry.get_text().strip()
+        rgba = self._parse_color(text)
+        if rgba is None and text:
+            # digitação incompleta (#1, #12…) — só guarda quando ficar válido
+            return
+        self._update_swatch(key)
+        self._emit(key, text)
+
+    def _on_color_button(self, button, _pspec, key):
+        """Usuário escolheu uma cor no diálogo do botão."""
+        if self._syncing:
+            return
+        rgba = button.get_rgba()
+        hex_color = "#{:02x}{:02x}{:02x}".format(
+            round(rgba.red * 255), round(rgba.green * 255), round(rgba.blue * 255))
+        self._set_entry_text(key, hex_color)
+        self._emit(key, hex_color)
+
+    # ------------------------------------------------------------------- reset
+    def _on_reset(self, _button):
         self.settings.reset_pdf_options()
-        self.refresh()
-        self.on_changed()
-
-    def _choose_css(self, *_args):
-        dialog = Gtk.FileDialog(title=_("Choose a CSS file"), modal=True)
-        css_filter = Gtk.FileFilter(name=_("CSS stylesheets"))
-        css_filter.add_pattern("*.css")
-        css_filter.add_mime_type("text/css")
-        filters = Gio.ListStore.new(Gtk.FileFilter)
-        filters.append(css_filter)
-        dialog.set_filters(filters)
-        current = self.settings.get("extra_css")
-        folder = Path(current).parent if current else self.win.path.parent if self.win.path else None
-        if folder and folder.is_dir():
-            dialog.set_initial_folder(Gio.File.new_for_path(str(folder)))
-
-        def done(dlg, result):
-            try:
-                gfile = dlg.open_finish(result)
-            except GLib.Error:
-                return  # cancelado
-            if gfile and gfile.get_path():
-                self._set("extra_css", gfile.get_path())
-
-        dialog.open(self.win, None, done)
+        # Recarrega tudo na UI sem disparar a prévia várias vezes.
+        self._syncing = True
+        for key, (row, ids, to_id) in self.combos.items():
+            value = to_id(self.settings.get(key))
+            row.set_selected(ids.index(value) if value in ids else 0)
+        for key, row in self.spinners.items():
+            row.set_value(self.settings.get(key))
+        for key, row in self.toggles.items():
+            row.set_active(bool(self.settings.get(key)))
+        for key, entry in self.entries.items():
+            entry.set_text(self.settings.get(key) or "")
+            self._update_swatch(key)
+        self._syncing = False
+        if self.on_changed:
+            self.on_changed()

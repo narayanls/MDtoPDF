@@ -16,7 +16,19 @@ PDF_DEFAULTS = {
     "page_numbers": True,
     "highlight_code": True,
     "h1_page_break": False,
-    "extra_css": "",
+    # Aparência — string vazia significa "usa o padrão do tema".
+    "accent_color": "",
+    "text_color": "",
+    "heading_color": "",
+    "background_color": "",
+    "code_inline_bg": "",
+    "code_block_bg": "",
+    "table_header_bg": "",
+    "table_zebra_bg": "",
+    "border_color": "",
+    "line_height": 0.0,        # 0 = usa o padrão do tema
+    "paragraph_spacing": 0.0,  # 0 = usa o padrão do tema
+    "corner_radius": 0.0,      # 0 = usa o padrão do tema
 }
 
 DEFAULTS = {

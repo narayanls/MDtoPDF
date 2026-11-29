@@ -149,7 +149,7 @@ class MainWindow(Adw.ApplicationWindow):
         self.split = Adw.OverlaySplitView(
             content=self.stack, sidebar=self.options,
             sidebar_position=Gtk.PackType.END,
-            min_sidebar_width=280, max_sidebar_width=360,
+            min_sidebar_width=320, max_sidebar_width=400,
             show_sidebar=self.settings.get("show_sidebar"),
         )
         self.split.bind_property("show-sidebar", self.sidebar_button, "active",
@@ -436,14 +436,13 @@ class MainWindow(Adw.ApplicationWindow):
         return converter.ExportOptions.from_settings(self.settings)
 
     def _content_key(self):
-        """Identifica o que foi usado no PDF: opções + datas do .md e do CSS próprio."""
+        """Identifica o que foi usado no PDF: opções (inclui a aparência) + data do .md."""
         def mtime(p):
             try:
                 return os.stat(p).st_mtime_ns
             except OSError:
                 return None
-        opts = self._options()
-        return (opts, mtime(self.path), mtime(opts.extra_css) if opts.extra_css else None)
+        return (self._options(), mtime(self.path))
 
     def _on_options_changed(self):
         self.schedule_render(RENDER_DELAY_MS)
@@ -631,4 +630,3 @@ class MainWindow(Adw.ApplicationWindow):
         if self._monitor is not None:
             self._monitor.cancel()
         return False
-

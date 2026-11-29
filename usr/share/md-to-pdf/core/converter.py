@@ -65,7 +65,19 @@ class ExportOptions:
     page_numbers: bool = True
     highlight_code: bool = True
     h1_page_break: bool = False
-    extra_css: str = ""
+    # Aparência — strings vazias / 0.0 significam "usa o padrão do tema".
+    accent_color: str = ""
+    text_color: str = ""
+    heading_color: str = ""
+    background_color: str = ""
+    code_inline_bg: str = ""
+    code_block_bg: str = ""
+    table_header_bg: str = ""
+    table_zebra_bg: str = ""
+    border_color: str = ""
+    line_height: float = 0.0
+    paragraph_spacing: float = 0.0
+    corner_radius: float = 0.0
 
     @classmethod
     def from_settings(cls, settings) -> "ExportOptions":
@@ -87,6 +99,23 @@ class ExportOptions:
             size = default.font_size
         if size != self.font_size:
             changes["font_size"] = size
+        # Cores: só aceita string (#rrggbb etc.) ou vazio.
+        for key in ("accent_color", "text_color", "heading_color", "background_color",
+                    "code_inline_bg", "code_block_bg", "table_header_bg",
+                    "table_zebra_bg", "border_color"):
+            value = getattr(self, key)
+            if value is None or (isinstance(value, str) and value.strip()):
+                continue
+            changes[key] = ""
+        # Espaçamentos/cantos: qualquer coisa que não seja número >= 0 vira 0 (= padrão).
+        for key in ("line_height", "paragraph_spacing", "corner_radius"):
+            try:
+                value = float(getattr(self, key))
+            except (TypeError, ValueError):
+                changes[key] = 0.0
+                continue
+            if value < 0.0:
+                changes[key] = 0.0
         return replace(self, **changes) if changes else self
 
 
@@ -348,24 +377,15 @@ def markdown_to_html(text: str, opts: ExportOptions, source=None, fallback_title
         if meta.get(key):
             head.append(f'<meta name="{name}" content="{html.escape(meta[key])}">')
 
-    css = (styles.pygments_css(opts) if opts.highlight_code else "") + styles.stylesheet(opts)
+    css = (styles.pygments_css(opts) if opts.highlight_code else "") \
+        + styles.stylesheet(opts) + styles.appearance_css(opts)
     head.append(f"<style>\n{css}\n</style>")
-
-    warnings = []
-    if opts.extra_css:
-        extra = Path(opts.extra_css).expanduser()
-        if extra.is_file():
-            # <link> depois do nosso CSS: as regras do usuário têm prioridade e os
-            # url() relativos dentro dele continuam valendo.
-            head.append(f'<link rel="stylesheet" href="{html.escape(extra.resolve().as_uri())}">')
-        else:
-            warnings.append(_("The custom stylesheet {name} was not found.").format(name=extra.name))
 
     base_dir = source.parent if source else Path.cwd()
     page = (f'<!DOCTYPE html>\n<html lang="{html.escape(_document_language(meta))}">\n'
             f"<head>\n" + "\n".join(head) + "\n</head>\n"
             f'<body>\n{body_html}</body>\n</html>\n')
-    return Document(html=page, title=title, base_url=base_dir.as_uri() + "/", warnings=warnings)
+    return Document(html=page, title=title, base_url=base_dir.as_uri() + "/", warnings=[])
 
 
 # ------------------------------------------------------------- HTML → PDF
