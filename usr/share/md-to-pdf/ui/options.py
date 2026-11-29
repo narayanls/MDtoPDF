@@ -153,9 +153,13 @@ class OptionsPanel(Gtk.ScrolledWindow):
         button = self.color_buttons.get(key)
         if button is None:
             return
-        rgba = self._parse_color(self.entries[key].get_text())
+        text = self.entries[key].get_text().strip()
+        rgba = self._parse_color(text)
         if rgba is None:
-            return
+            if text:
+                return  # digitação incompleta: mantém a cor anterior
+            rgba = Gdk.RGBA()  # vazio = padrão do tema → amostra transparente
+            rgba.alpha = 0.0
         previous, self._syncing = self._syncing, True  # set_rgba emite notify::rgba
         try:
             button.set_rgba(rgba)

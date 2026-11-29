@@ -5,7 +5,7 @@ msgstr ""
 "Project-Id-Version: md-to-pdf 1.0.0\n"
 "Report-Msgid-Bugs-To: https://github.com/narayanls/MDtoPDF/issues\n"
 "POT-Creation-Date: 2026-11-26 21:34-0300\n"
-"PO-Revision-Date: 2026-11-24 15:22-0300\n"
+"PO-Revision-Date: 2026-11-28 22:22-0300\n"
 "Last-Translator: narayanls\n"
 "Language-Team: Portuguese (Brazil)\n"
 "Language: pt_BR\n"
@@ -216,133 +216,141 @@ msgstr ""
 msgid "Built with"
 msgstr "Feito com"
 
-#: usr/share/md-to-pdf/ui/options.py:27
+#: usr/share/md-to-pdf/ui/options.py:36
 msgid "Page"
 msgstr "Página"
 
-#: usr/share/md-to-pdf/ui/options.py:28
+#: usr/share/md-to-pdf/ui/options.py:37
 msgid "Paper size"
 msgstr "Tamanho do papel"
 
-#: usr/share/md-to-pdf/ui/options.py:29
-msgid "A4 (210 × 297 mm)"
-msgstr "A4 (210 × 297 mm)"
+#: usr/share/md-to-pdf/ui/options.py:39
+msgid "Orientation"
+msgstr "Orientação"
 
-#: usr/share/md-to-pdf/ui/options.py:30
-msgid "A5 (148 × 210 mm)"
-msgstr "A5 (148 × 210 mm)"
+#: usr/share/md-to-pdf/ui/options.py:40
+msgid "Portrait"
+msgstr "Retrato"
 
-#: usr/share/md-to-pdf/ui/options.py:31
-msgid "Letter (8.5 × 11 in)"
-msgstr "Carta (216 × 279 mm)"
-
-#: usr/share/md-to-pdf/ui/options.py:32
-msgid "Legal (8.5 × 14 in)"
-msgstr "Ofício (216 × 356 mm)"
-
-#: usr/share/md-to-pdf/ui/options.py:34
+#: usr/share/md-to-pdf/ui/options.py:40
 msgid "Landscape"
 msgstr "Paisagem"
 
-#: usr/share/md-to-pdf/ui/options.py:35
+#: usr/share/md-to-pdf/ui/options.py:43
 msgid "Margins"
 msgstr "Margens"
 
-#: usr/share/md-to-pdf/ui/options.py:36
-msgid "Narrow (12 mm)"
-msgstr "Estreitas (12 mm)"
-
-#: usr/share/md-to-pdf/ui/options.py:37
-msgid "Normal (20 mm)"
-msgstr "Normais (20 mm)"
-
-#: usr/share/md-to-pdf/ui/options.py:38
-msgid "Wide (30 mm)"
-msgstr "Largas (30 mm)"
-
-#: usr/share/md-to-pdf/ui/options.py:43
-msgid "Text"
-msgstr "Texto"
+#: usr/share/md-to-pdf/ui/options.py:44
+msgid "Narrow"
+msgstr "Estreitas"
 
 #: usr/share/md-to-pdf/ui/options.py:44
+msgid "Normal"
+msgstr "Normais"
+
+#: usr/share/md-to-pdf/ui/options.py:44
+msgid "Wide"
+msgstr "Largas"
+
+#: usr/share/md-to-pdf/ui/options.py:47
 msgid "Style"
 msgstr "Estilo"
 
-#: usr/share/md-to-pdf/ui/options.py:45
+#: usr/share/md-to-pdf/ui/options.py:48
+msgid "Theme"
+msgstr "Tema"
+
+#: usr/share/md-to-pdf/ui/options.py:49
 msgid "Clean (sans-serif)"
 msgstr "Limpo (sem serifa)"
 
-#: usr/share/md-to-pdf/ui/options.py:46
-msgid "Classic (serif, justified)"
-msgstr "Clássico (com serifa, justificado)"
-
 #: usr/share/md-to-pdf/ui/options.py:49
-msgid "Font size (pt)"
-msgstr "Tamanho da letra (pt)"
+msgid "Classic (serif)"
+msgstr "Clássico (com serifa)"
 
-#: usr/share/md-to-pdf/ui/options.py:57
+#: usr/share/md-to-pdf/ui/options.py:50
+msgid "Font size"
+msgstr "Tamanho da letra"
+
+#: usr/share/md-to-pdf/ui/options.py:51
+msgid "Line spacing"
+msgstr "Espaçamento entre linhas"
+
+#: usr/share/md-to-pdf/ui/options.py:52
+msgid "Paragraph spacing"
+msgstr "Espaçamento entre parágrafos"
+
+#: usr/share/md-to-pdf/ui/options.py:53
+msgid "Corner radius"
+msgstr "Raio dos cantos"
+
+#: usr/share/md-to-pdf/ui/options.py:56
 msgid "Content"
 msgstr "Conteúdo"
 
-#: usr/share/md-to-pdf/ui/options.py:58
+#: usr/share/md-to-pdf/ui/options.py:57
 msgid "Table of contents"
 msgstr "Sumário"
 
-#: usr/share/md-to-pdf/ui/options.py:59
-msgid "Built from the headings, with page numbers"
-msgstr "Montado a partir dos títulos, com números de página"
-
-#: usr/share/md-to-pdf/ui/options.py:60
+#: usr/share/md-to-pdf/ui/options.py:58
 msgid "Page numbers"
 msgstr "Números de página"
 
+#: usr/share/md-to-pdf/ui/options.py:59
+msgid "Highlight code"
+msgstr "Realçar código"
+
 #: usr/share/md-to-pdf/ui/options.py:60
-msgid "At the bottom of each page"
-msgstr "No rodapé de cada página"
-
-#: usr/share/md-to-pdf/ui/options.py:61
-msgid "Syntax highlighting"
-msgstr "Realce de sintaxe"
-
-#: usr/share/md-to-pdf/ui/options.py:62
-msgid "Colors code blocks that name a language (```python)"
-msgstr "Colore blocos de código que indicam a linguagem (```python)"
+msgid "New page before H1"
+msgstr "Página nova antes de títulos H1"
 
 #: usr/share/md-to-pdf/ui/options.py:63
-msgid "Level 1 headings on a new page"
-msgstr "Títulos de nível 1 em página nova"
+msgid "Appearance"
+msgstr "Aparência"
+
+#: usr/share/md-to-pdf/ui/options.py:65
+msgid "Accent color"
+msgstr "Cor de destaque"
+
+#: usr/share/md-to-pdf/ui/options.py:66
+msgid "Text color"
+msgstr "Cor do texto"
+
+#: usr/share/md-to-pdf/ui/options.py:67
+msgid "Heading color"
+msgstr "Cor dos títulos"
 
 #: usr/share/md-to-pdf/ui/options.py:68
-msgid "Custom stylesheet"
-msgstr "Folha de estilo personalizada"
+msgid "Background color"
+msgstr "Cor de fundo"
 
 #: usr/share/md-to-pdf/ui/options.py:69
-msgid "A CSS file applied on top of the chosen style."
-msgstr "Um arquivo CSS aplicado por cima do estilo escolhido."
+msgid "Inline code background"
+msgstr "Fundo do código em linha"
 
 #: usr/share/md-to-pdf/ui/options.py:70
-msgid "CSS file"
-msgstr "Arquivo CSS"
+msgid "Code block background"
+msgstr "Fundo dos blocos de código"
+
+#: usr/share/md-to-pdf/ui/options.py:71
+msgid "Table header background"
+msgstr "Fundo do cabeçalho da tabela"
 
 #: usr/share/md-to-pdf/ui/options.py:72
-msgid "Remove the stylesheet"
-msgstr "Remover a folha de estilo"
+msgid "Alternating row background"
+msgstr "Fundo das linhas alternadas"
 
-#: usr/share/md-to-pdf/ui/options.py:76 usr/share/md-to-pdf/ui/options.py:145
-msgid "Choose a CSS file"
-msgstr "Escolher um arquivo CSS"
+#: usr/share/md-to-pdf/ui/options.py:73
+msgid "Border color"
+msgstr "Cor das bordas"
 
-#: usr/share/md-to-pdf/ui/options.py:85
-msgid "Restore defaults"
+#: usr/share/md-to-pdf/ui/options.py:77
+msgid "Reset to defaults"
 msgstr "Restaurar padrões"
 
-#: usr/share/md-to-pdf/ui/options.py:126
-msgid "None"
-msgstr "Nenhum"
-
-#: usr/share/md-to-pdf/ui/options.py:146
-msgid "CSS stylesheets"
-msgstr "Folhas de estilo CSS"
+#: usr/share/md-to-pdf/ui/options.py:127
+msgid "Pick a color"
+msgstr "Escolher uma cor"
 
 #: usr/share/md-to-pdf/ui/preview.py:55
 msgid "Zoom out (Ctrl+−)"
@@ -640,3 +648,73 @@ msgstr "Exportando…"
 #, python-brace-format
 msgid "Saved {name}"
 msgstr "{name} salvo"
+
+
+#~ msgid "A4 (210 × 297 mm)"
+#~ msgstr "A4 (210 × 297 mm)"
+
+#~ msgid "A5 (148 × 210 mm)"
+#~ msgstr "A5 (148 × 210 mm)"
+
+#~ msgid "Letter (8.5 × 11 in)"
+#~ msgstr "Carta (216 × 279 mm)"
+
+#~ msgid "Legal (8.5 × 14 in)"
+#~ msgstr "Ofício (216 × 356 mm)"
+
+#~ msgid "Narrow (12 mm)"
+#~ msgstr "Estreitas (12 mm)"
+
+#~ msgid "Normal (20 mm)"
+#~ msgstr "Normais (20 mm)"
+
+#~ msgid "Wide (30 mm)"
+#~ msgstr "Largas (30 mm)"
+
+#~ msgid "Text"
+#~ msgstr "Texto"
+
+#~ msgid "Classic (serif, justified)"
+#~ msgstr "Clássico (com serifa, justificado)"
+
+#~ msgid "Font size (pt)"
+#~ msgstr "Tamanho da letra (pt)"
+
+#~ msgid "Built from the headings, with page numbers"
+#~ msgstr "Montado a partir dos títulos, com números de página"
+
+#~ msgid "At the bottom of each page"
+#~ msgstr "No rodapé de cada página"
+
+#~ msgid "Syntax highlighting"
+#~ msgstr "Realce de sintaxe"
+
+#~ msgid "Colors code blocks that name a language (```python)"
+#~ msgstr "Colore blocos de código que indicam a linguagem (```python)"
+
+#~ msgid "Level 1 headings on a new page"
+#~ msgstr "Títulos de nível 1 em página nova"
+
+#~ msgid "Custom stylesheet"
+#~ msgstr "Folha de estilo personalizada"
+
+#~ msgid "A CSS file applied on top of the chosen style."
+#~ msgstr "Um arquivo CSS aplicado por cima do estilo escolhido."
+
+#~ msgid "CSS file"
+#~ msgstr "Arquivo CSS"
+
+#~ msgid "Remove the stylesheet"
+#~ msgstr "Remover a folha de estilo"
+
+#~ msgid "Choose a CSS file"
+#~ msgstr "Escolher um arquivo CSS"
+
+#~ msgid "Restore defaults"
+#~ msgstr "Restaurar padrões"
+
+#~ msgid "None"
+#~ msgstr "Nenhum"
+
+#~ msgid "CSS stylesheets"
+#~ msgstr "Folhas de estilo CSS"
