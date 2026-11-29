@@ -271,7 +271,9 @@ def appearance_css(opts) -> str:
 
     Cada item só entra quando tem valor; string vazia ou 0 significa "usa o padrão".
     Como essas regras vêm depois de BASE/CLASSIC no mesmo <style>, elas vencem a
-    cascata sem precisar de !important.
+    cascata sem precisar de !important — desde que os seletores tenham a mesma
+    especificidade dos usados nas bases (por isso ``:not(pre) > code`` e
+    ``tbody tr:nth-child(even) td`` aparecem aqui como lá).
     """
     parts = []
 
@@ -313,25 +315,25 @@ def appearance_css(opts) -> str:
     if borda:
         parts.append(
             "hr, h1, h2, blockquote, td, th, pre, code, "
-            ".markdown-alert, .task-box, img {"
+            ".task-box, img {"
             f" border-color: {borda}; }}"
         )
         parts.append(f"blockquote {{ border-left-color: {borda}; }}")
     if code_inline:
-        parts.append(f"code {{ background: {code_inline}; }}")
+        parts.append(f":not(pre) > code {{ background: {code_inline}; }}")
     if code_block:
         parts.append(f"pre, .highlight {{ background: {code_block}; }}")
     if th_bg:
         parts.append(f"th {{ background: {th_bg}; }}")
     if zebra:
-        parts.append(f"tr:nth-child(even) td {{ background: {zebra}; }}")
+        parts.append(f"tbody tr:nth-child(even) td {{ background: {zebra}; }}")
     if linha:
         parts.append(f"body {{ line-height: {linha:g}; }}")
     if par:
         parts.append(f"p {{ margin: {par:g}em 0; }}")
     if canto:
         rx = f"{canto:g}px"
-        parts.append(f"code, pre, .highlight {{ border-radius: {rx}; }}")
+        parts.append(f":not(pre) > code, pre, .highlight {{ border-radius: {rx}; }}")
         parts.append(
             f"table, th, td, .markdown-alert, .task-box, img, .toc {{"
             f" border-radius: {rx}; }}"
