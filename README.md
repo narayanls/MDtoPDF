@@ -8,8 +8,9 @@ A janela mostra uma **prévia do próprio PDF**, página por página, e ela se a
 
 Interface em português (pt-BR) e em inglês para sistemas em outros idiomas.
 
+## Interface usa cor de destaque do sistema:
 
-<img width="951" height="1031" alt="satty-20261128-225301" src="https://github.com/user-attachments/assets/7338c60c-cf0d-4d92-b1f5-1ec5bebbdacc" />
+<img width="948" height="1030" alt="satty-20261201-194142" src="https://github.com/user-attachments/assets/d27e5bfa-d83f-436f-b5d9-c027db4a7a52" />
 
 
 
