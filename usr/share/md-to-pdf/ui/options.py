@@ -28,8 +28,9 @@ class OptionsPanel(Gtk.ScrolledWindow):
         self.toggles = {}
         self.combos = {}  # chave → (linha, [ids])
 
-        content = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=18,
-                          margin_top=12, margin_bottom=12, margin_start=12, margin_end=12)
+        # Margens pensadas para o cartão flutuante (o título fica logo acima).
+        content = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=20,
+                          margin_top=6, margin_bottom=16, margin_start=14, margin_end=14)
         self.set_child(content)
 
         # ------------------------------------------------------------- papel/layout

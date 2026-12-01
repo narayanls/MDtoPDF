@@ -4,6 +4,8 @@ A prévia mostra o próprio PDF gerado pelo WeasyPrint (não uma aproximação e
 HTML), então o que aparece aqui é exatamente o que será exportado.
 """
 
+import math
+
 import gi
 
 gi.require_version("Gtk", "4.0")
@@ -16,6 +18,7 @@ PX_PER_PT = 96 / 72          # zoom 100% = tamanho real numa tela de 96 dpi
 MARGIN = 28                  # espaço em volta das páginas, em px
 ZOOM_STEPS = (0.25, 0.33, 0.5, 0.67, 0.75, 0.9, 1.0, 1.1, 1.25, 1.5, 1.75, 2.0, 2.5, 3.0, 4.0)
 MAX_FIT_ZOOM = 1.6           # "ajustar à largura" não passa disso em telas largas
+PAGE_RADIUS = 6              # cantos da página na tela (o mesmo do CSS .pdf-page)
 
 
 class PdfPreview(Gtk.Overlay):
@@ -27,7 +30,7 @@ class PdfPreview(Gtk.Overlay):
         self.zoom = 1.0
         self.fit_width = True
 
-        self.column = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=20,
+        self.column = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=24,
                               halign=Gtk.Align.CENTER)
         for side in ("top", "bottom", "start", "end"):
             getattr(self.column, f"set_margin_{side}")(MARGIN)
@@ -48,7 +51,7 @@ class PdfPreview(Gtk.Overlay):
 
     def _zoom_bar(self):
         bar = Gtk.Box(spacing=2, halign=Gtk.Align.CENTER, valign=Gtk.Align.END)
-        bar.set_margin_bottom(18)
+        bar.set_margin_bottom(20)
         bar.add_css_class("osd")
         bar.add_css_class("toolbar")
         bar.add_css_class("zoom-bar")
@@ -92,10 +95,24 @@ class PdfPreview(Gtk.Overlay):
     def scroll_to_top(self):
         self.scrolled.get_vadjustment().set_value(0)
 
-    def _draw(self, _area, cr, width, _height, index):
+    @staticmethod
+    def _rounded_rect(cr, width, height, radius):
+        radius = max(0.0, min(radius, width / 2, height / 2))
+        cr.new_sub_path()
+        cr.arc(width - radius, radius, radius, -math.pi / 2, 0)
+        cr.arc(width - radius, height - radius, radius, 0, math.pi / 2)
+        cr.arc(radius, height - radius, radius, math.pi / 2, math.pi)
+        cr.arc(radius, radius, radius, math.pi, 3 * math.pi / 2)
+        cr.close_path()
+
+    def _draw(self, _area, cr, width, height, index):
         if index >= len(self.pages):
             return
         page, page_w, _page_h = self.pages[index]
+        # O CSS arredonda fundo e sombra, mas não o que a draw func desenha:
+        # recorta aqui para o conteúdo do PDF (ex.: cor de fundo) seguir os cantos.
+        self._rounded_rect(cr, width, height, PAGE_RADIUS)
+        cr.clip()
         cr.set_source_rgb(1, 1, 1)
         cr.paint()
         scale = width / page_w

@@ -72,6 +72,7 @@ class MainWindow(Adw.ApplicationWindow):
         self.open_button = Adw.SplitButton(label=_("Open"), action_name="win.open",
                                            tooltip_text=_("Open a Markdown file (Ctrl+O)"))
         self.open_button.set_dropdown_tooltip(_("Recent files"))
+        self.open_button.add_css_class("pill-button")
         self.recent_menu = Gio.Menu()
         self.open_button.set_menu_model(self.recent_menu)
         header.pack_start(self.open_button)
@@ -80,6 +81,7 @@ class MainWindow(Adw.ApplicationWindow):
         self.close_button = Gtk.Button(icon_name="window-close-symbolic",
                                        action_name="win.close-document",
                                        tooltip_text=_("Close document (Ctrl+W)"))
+        self.close_button.add_css_class("circular-flat")
         self.close_button.set_visible(False)
         header.pack_start(self.close_button)
 
@@ -98,15 +100,18 @@ class MainWindow(Adw.ApplicationWindow):
         menu.append_section(None, section)
         menu_button = Gtk.MenuButton(icon_name="open-menu-symbolic", menu_model=menu,
                                      tooltip_text=_("Main menu"), primary=True)
+        menu_button.add_css_class("circular-flat")
         header.pack_end(menu_button)
 
         self.sidebar_button = Gtk.ToggleButton(icon_name="sidebar-show-right-symbolic",
                                                tooltip_text=_("PDF options (F9)"))
+        self.sidebar_button.add_css_class("circular-flat")
         header.pack_end(self.sidebar_button)
 
         self.export_button = Gtk.Button(label=_("Export PDF"), action_name="win.export",
                                         tooltip_text=_("Save the PDF (Ctrl+E)"))
         self.export_button.add_css_class("suggested-action")
+        self.export_button.add_css_class("pill-button")
         header.pack_end(self.export_button)
 
         self.spinner = _spinner()
@@ -139,26 +144,35 @@ class MainWindow(Adw.ApplicationWindow):
         buttons.append(open_big)
         buttons.append(paste_big)
         empty.set_child(buttons)
+        # Tela inicial dentro de uma "área de soltar" arredondada, que se acende
+        # quando um arquivo é arrastado sobre a janela (veja _setup_drop).
+        self.drop_zone = Adw.Bin(child=empty)
+        self.drop_zone.add_css_class("drop-zone")
 
         self.preview = PdfPreview()
         self.stack = Gtk.Stack(transition_type=Gtk.StackTransitionType.CROSSFADE)
-        self.stack.add_named(empty, "empty")
+        self.stack.add_named(self.drop_zone, "empty")
         self.stack.add_named(self.preview, "preview")
 
         self.options = OptionsPanel(self, self._on_options_changed)
         self.split = Adw.OverlaySplitView(
-            content=self.stack, sidebar=self.options,
+            content=self.stack, sidebar=self._floating_panel(self.options),
             sidebar_position=Gtk.PackType.END,
-            min_sidebar_width=320, max_sidebar_width=400,
+            min_sidebar_width=356, max_sidebar_width=424,  # inclui as margens do cartão
             show_sidebar=self.settings.get("show_sidebar"),
         )
+        self.split.add_css_class("floating-split")
+        self.split.connect("notify::collapsed", self._on_collapsed_changed)
         self.split.bind_property("show-sidebar", self.sidebar_button, "active",
                                  GObject.BindingFlags.BIDIRECTIONAL | GObject.BindingFlags.SYNC_CREATE)
         self.split.connect("notify::show-sidebar", self._on_sidebar_toggled)
 
         self.toasts = Adw.ToastOverlay(child=self.split)
 
-        toolbar = Adw.ToolbarView()
+        # Cabeçalho plano sobre a mesma superfície da prévia: sem linha divisória,
+        # as páginas e o painel parecem flutuar logo abaixo dos botões.
+        toolbar = Adw.ToolbarView(top_bar_style=Adw.ToolbarStyle.FLAT)
+        toolbar.add_css_class("workspace")
         toolbar.add_top_bar(header)
         toolbar.add_top_bar(self.banner)
         toolbar.set_content(self.toasts)
@@ -169,6 +183,31 @@ class MainWindow(Adw.ApplicationWindow):
         breakpoint.add_setter(self.split, "collapsed", True)
         breakpoint.connect("apply", lambda *_a: self.split.set_show_sidebar(False))
         self.add_breakpoint(breakpoint)
+
+    def _floating_panel(self, child):
+        """Cartão arredondado do painel de opções: título e conteúdo.
+
+        Mostrar/ocultar fica só no botão do cabeçalho (e no F9).
+        """
+        title = Gtk.Label(label=_("PDF options"), xalign=0, hexpand=True)
+        title.add_css_class("title")
+        header = Gtk.Box()
+        header.add_css_class("panel-header")
+        header.append(title)
+
+        panel = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
+        panel.add_css_class("floating-panel")
+        panel.set_overflow(Gtk.Overflow.HIDDEN)  # recorta a rolagem nos cantos arredondados
+        panel.append(header)
+        panel.append(child)
+        return panel
+
+    def _on_collapsed_changed(self, split, _pspec):
+        # Sobreposto (janela estreita), o cartão ganha margem dos quatro lados.
+        if split.get_collapsed():
+            split.add_css_class("collapsed")
+        else:
+            split.remove_css_class("collapsed")
 
     def _setup_actions(self):
         for name, callback in (
@@ -203,7 +242,13 @@ class MainWindow(Adw.ApplicationWindow):
         target = Gtk.DropTarget.new(GObject.TYPE_NONE, Gdk.DragAction.COPY)
         target.set_gtypes([Gdk.FileList, GObject.TYPE_STRING])
         target.connect("drop", self._on_drop)
+        target.connect("enter", self._on_drag_enter)
+        target.connect("leave", lambda *_a: self.drop_zone.remove_css_class("drop-active"))
         self.add_controller(target)
+
+    def _on_drag_enter(self, _target, _x, _y):
+        self.drop_zone.add_css_class("drop-active")
+        return Gdk.DragAction.COPY
 
     def toast(self, text, timeout=3):
         self.toasts.add_toast(Adw.Toast(title=GLib.markup_escape_text(text), timeout=timeout))
@@ -241,6 +286,7 @@ class MainWindow(Adw.ApplicationWindow):
         dialog.open(self, None, done)
 
     def _on_drop(self, _target, value, _x, _y):
+        self.drop_zone.remove_css_class("drop-active")
         if isinstance(value, str):
             return self.open_text(value)
         paths = [f.get_path() for f in value.get_files() if f.get_path()]
