@@ -8,6 +8,11 @@ The window shows a **preview of the actual PDF**, page by page, and it refreshes
 
 The interface is in English, and in Portuguese (pt-BR) on Portuguese systems.
 
+## UI uses system accent color:
+
+<img width="948" height="1030" alt="satty-20261201-194142" src="https://github.com/user-attachments/assets/d27e5bfa-d83f-436f-b5d9-c027db4a7a52" />
+
+
 ## Features
 
 - Faithful preview: what you see in the window is exactly the PDF that will be exported.
