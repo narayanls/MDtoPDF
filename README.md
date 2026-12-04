@@ -1,5 +1,7 @@
 # MDtoPDF
 
+[![Downloads](https://img.shields.io/github/downloads/narayanls/MDtoPDF/total?label=downloads&color=brightgreen)](https://github.com/narayanls/por-ai/releases)
+
 **Português** · [English](README.en.md)
 
 Lê arquivos **Markdown** e exporta o conteúdo formatado em **PDF**. Feito em Python com GTK 4 e libadwaita, para Arch Linux e derivados.
